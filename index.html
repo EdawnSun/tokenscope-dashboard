@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN" data-public-snapshot data-usage-url="./usage.json" data-quotas-url="./quotas.json">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>TokenScope · 模型用量监控</title>
+  <link rel="stylesheet" href="./static/styles.css">
+  <script src="./static/dashboard.js" defer></script>
+  <script src="./static/quotas.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell mast-inner">
+      <a class="brand" href="#overview" aria-label="TokenScope 首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        TokenScope
+      </a>
+      <nav aria-label="页面导航">
+        <a href="#overview" class="nav-link current">概览</a>
+        <a href="#quotas" class="nav-link">剩余额度</a>
+        <a href="#models" class="nav-link">模型用量</a>
+        <a href="#sources" class="nav-link">数据来源</a>
+      </nav>
+      <span class="live-status"><i id="live-dot" class="dot pending"></i><span id="live-text">正在读取快照</span></span>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="overview" aria-labelledby="overview-title">
+      <div class="heading-row">
+        <div><span class="eyebrow">北京时间 · UTC+8</span><h1 id="overview-title">用量总览<span class="title-dot">.</span></h1></div>
+        <div class="refresh-group">
+          <span class="timestamp" id="updated"></span>
+          <button id="refresh" type="button"><span class="refresh-icon" aria-hidden="true">↻</span>刷新</button>
+        </div>
+      </div>
+      <div id="notice" role="status" hidden></div>
+      <section id="quotas" aria-labelledby="quota-title">
+        <div class="panel-heading"><h2 id="quota-title">剩余额度</h2><span class="muted-unit">按套餐窗口 · 北京时间</span></div>
+        <p id="quota-status" role="status">正在读取额度快照…</p>
+        <div id="quota-list"></div>
+      </section>
+      <div class="filter-bar">
+        <div class="range-group" role="group" aria-label="时间范围">
+          <button data-days="7" type="button" aria-pressed="false">近 7 天</button>
+          <button data-days="30" type="button" aria-pressed="true">近 30 天</button>
+          <button data-days="all" type="button" aria-pressed="false">全部时间</button>
+        </div>
+        <div class="filter-selects">
+          <label class="select-wrap"><span class="sr-only">来源</span><select id="source-filter"><option value="">全部来源</option></select></label>
+          <label class="select-wrap"><span class="sr-only">模型</span><select id="model-filter"><option value="">全部模型</option></select></label>
+        </div>
+      </div>
+      <div class="kpis">
+        <article class="kpi primary"><div class="kpi-head">Token 总量<span class="k-icon">Σ</span></div><strong id="total-value">—</strong><p id="total-sub">所选时段</p></article>
+        <article class="kpi"><div class="kpi-head">输入 Token<span class="k-icon">↘</span></div><strong id="input-value">—</strong><p id="input-sub">含缓存 Token</p></article>
+        <article class="kpi"><div class="kpi-head">输出 Token<span class="k-icon">↗</span></div><strong id="output-value">—</strong><p id="output-sub">含推理 Token</p></article>
+        <article class="kpi"><div class="kpi-head">缓存读取<span class="k-icon">↺</span></div><strong id="cache-value">—</strong><p id="cache-sub">已计入输入</p></article>
+      </div>
+      <div class="charts">
+        <article class="trend panel" aria-labelledby="trend-title">
+          <div class="panel-heading"><h2 id="trend-title">用量趋势</h2><div class="legend"><span><i class="input-mark"></i>输入</span><span><i class="output-mark"></i>输出</span></div></div>
+          <div class="trend-meta"><span id="trend-range">—</span><span id="bucket-label"></span></div>
+          <div class="chart-wrap" id="trend-wrap"><canvas id="trend-chart" aria-label="所选范围的输入和输出趋势图" role="img"></canvas><div class="chart-empty" id="trend-empty" hidden>所选范围暂无用量</div><div id="tooltip" class="tooltip" hidden></div></div>
+          <p id="hermes-date-note" class="chart-note" hidden>Hermes 首次采集及两次采集之间的跨日用量，按最后活动日计入。</p>
+          <details class="data-details"><summary>查看趋势明细</summary><div class="data-scroll"><table class="trend-table"><thead><tr><th>时段</th><th>输入</th><th>输出</th></tr></thead><tbody id="trend-body"></tbody></table></div></details>
+        </article>
+        <article class="share panel" aria-labelledby="share-title">
+          <div class="panel-heading"><h2 id="share-title">模型占比</h2><span class="muted-unit">按 Token 总量</span></div>
+          <div class="donut-area"><canvas id="donut" aria-hidden="true"></canvas><div class="donut-center"><strong id="model-count">—</strong><span>活跃模型</span></div></div>
+          <ul class="share-legend" id="share-legend"></ul>
+        </article>
+      </div>
+    </section>
+    <section id="models" class="panel table-panel" aria-labelledby="models-title">
+      <div class="panel-heading"><h2 id="models-title">模型用量</h2><span class="muted-unit">单位 · Token</span></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="模型用量表"><table class="models-table">
+        <thead><tr><th>模型</th><th>输入</th><th>输出</th><th>缓存读取</th><th>总量 <span aria-hidden="true">↓</span></th><th>占比</th></tr></thead>
+        <tbody id="models-body"></tbody>
+      </table></div>
+    </section>
+    <section id="sources" class="sources-section" aria-labelledby="sources-title">
+      <div class="panel-heading"><h2 id="sources-title">数据来源 <small id="source-count"></small></h2></div>
+      <p class="source-scope">比较全部来源在所选时间和模型下的 Token 用量。</p>
+      <div id="source-list" class="source-list"></div>
+    </section>
+    <footer><span class="footer-name">TokenScope</span><span>公开用量快照</span></footer>
+  </main>
+</body>
+</html>
